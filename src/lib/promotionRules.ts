@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { formatIdr } from "@/lib/pricing";
+import { formatIdr, type PricingTierId } from "@/lib/pricing";
 
 /**
  * Pure promotion rules shared by the server and the browser: the
@@ -18,6 +18,18 @@ export const AUDIENCE_LABELS: Record<Audience, string> = {
 };
 
 export const MODEL_SLUGS = ["bees", "victory", "athena", "edpower"] as const;
+
+export const CHRISTMAS_PROMO_CODES = ["NEWCHRISTMAS", "CHRISTMAS26"] as const;
+export const CHRISTMAS_RENTAL_TERMS = "Valid only on EDPOWER rentals of at least one calendar month.";
+
+export function isChristmasPromotion(code: string | null): boolean {
+  return CHRISTMAS_PROMO_CODES.some((christmasCode) => christmasCode === code?.toUpperCase());
+}
+
+export function christmasRentalBlockReason(code: string | null, model: string, tierId: PricingTierId | undefined) {
+  return isChristmasPromotion(code) && (model !== "edpower" || tierId !== "monthly")
+    ? CHRISTMAS_RENTAL_TERMS : null;
+}
 
 export interface PromotionTerms {
   discount_type: "percent" | "fixed";

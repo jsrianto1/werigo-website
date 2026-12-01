@@ -2,8 +2,8 @@ import "server-only";
 import { customerContext, promotionsForCustomer } from "@/lib/promotions";
 import { findReferralOwner } from "@/lib/referrals";
 import { getReferralSettings } from "@/lib/settings";
-import { discountFor, discountLabel, normalizeCode } from "@/lib/promotionRules";
-import { formatIdr } from "@/lib/pricing";
+import { CHRISTMAS_RENTAL_TERMS, christmasRentalBlockReason, discountFor, discountLabel, isChristmasPromotion, normalizeCode } from "@/lib/promotionRules";
+import { formatIdr, type PricingTierId } from "@/lib/pricing";
 import { getModel } from "@/data/vehicles";
 import { rideDiscount } from "@/lib/rideClub";
 
@@ -54,6 +54,7 @@ export interface DiscountResolution {
 export async function resolveDiscounts(input: {
   userId: string;
   modelSlug: string;
+  tierId: PricingTierId;
   rentalIdr: number;
   code?: string | null;
 }): Promise<DiscountResolution> {
@@ -69,7 +70,7 @@ export async function resolveDiscounts(input: {
   for (const p of promos) {
     const isTyped = typed !== "" && p.code.toUpperCase() === typed;
     if (isTyped) typedMatched = true;
-    let reason = p.blockedReason;
+    let reason = p.blockedReason ?? christmasRentalBlockReason(p.code, input.modelSlug, input.tierId);
     if (!reason && p.models && !p.models.includes(input.modelSlug)) {
       reason = `Only for ${p.models.map((m) => getModel(m)?.displayName ?? m).join(", ")}.`;
     }
@@ -97,7 +98,7 @@ export async function resolveDiscounts(input: {
       kind: "promotion",
       code: p.code,
       title: p.title,
-      description: p.description,
+      description: isChristmasPromotion(p.code) ? [p.description, CHRISTMAS_RENTAL_TERMS].filter(Boolean).join(" ") : p.description,
       label: discountLabel(p),
       discountIdr: amount,
       endsAt: p.ends_at,

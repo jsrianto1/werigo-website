@@ -5,7 +5,7 @@ import { Plus, Star, X, Gift, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { ActionRow } from "@/components/ui/ActionRow";
 import { getPrimaryCards } from "@/data/vehicles";
-import { AUDIENCE_LABELS, AUDIENCES, discountLabel, type Audience } from "@/lib/promotionRules";
+import { AUDIENCE_LABELS, AUDIENCES, CHRISTMAS_PROMO_CODES, CHRISTMAS_RENTAL_TERMS, discountLabel, isChristmasPromotion, type Audience } from "@/lib/promotionRules";
 import { formatIdr } from "@/lib/pricing";
 
 interface Promotion {
@@ -299,10 +299,10 @@ export function PromotionsManager() {
         </Button>
       </div>
 
-      {rows && !["NEWCHRISTMAS", "CHRISTMAS26"].every(code => rows.some(p => p.code === code)) ? (
+      {rows && !CHRISTMAS_PROMO_CODES.every(code => rows.some(p => p.code === code)) ? (
         <div className="mt-5 rounded-xl border border-line bg-card p-4 text-ink">
           <p className="font-semibold">Christmas 2026 · 20 Nov–31 Dec (Bali time)</p>
-          <p className="mt-1 text-sm text-ink-soft">NEWCHRISTMAS: 25% first booking. CHRISTMAS26: 20% returning customers. Rental only, no discount cap; one discount per booking.</p>
+          <p className="mt-1 text-sm text-ink-soft">NEWCHRISTMAS: 25% first booking. CHRISTMAS26: 20% returning customers. {CHRISTMAS_RENTAL_TERMS} No discount cap; one discount per booking.</p>
           <Button className="mt-3" disabled={busy} onClick={() => void activateChristmas()}>Activate Christmas offers</Button>
         </div>
       ) : null}
@@ -336,6 +336,7 @@ export function PromotionsManager() {
                       {p.code}
                     </span>
                     <span className="block text-xs text-ink-soft">{p.title}</span>
+                    {isChristmasPromotion(p.code) ? <span className="block text-xs text-ink-soft">{CHRISTMAS_RENTAL_TERMS}</span> : null}
                   </td>
                   <td className="px-4 py-3 text-xs text-ink-soft">
                     {p.audience === "public" ? "Promo code" : p.audience === "auto" ? "Automatic" : "Voucher"}

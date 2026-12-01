@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { ArrowUpRight, Check, Copy, Sparkles } from "lucide-react";
+import { CHRISTMAS_RENTAL_TERMS } from "@/lib/promotionRules";
 import styles from "./ChristmasOffer.module.css";
 
 interface Offer { code: string; percent: number; description: string | null; ends_at: string }
@@ -46,7 +47,7 @@ export function ChristmasOffer({ onRent }: { onRent?: () => void }) {
         <span>{offer.code}</span>{copied === offer.code ? <Check size={15} aria-hidden="true"/> : <Copy size={15} aria-hidden="true"/>}
       </button>
     </div>)}</div>
-    <p className={styles.terms}>Book 20 Nov–31 Dec 2026 · Bali time. Rental only; delivery excluded. One discount per booking. Returning offer requires a previous confirmed or paid booking. Enter your code at checkout.</p>
+    <p className={styles.terms}><strong>{CHRISTMAS_RENTAL_TERMS}</strong> Book 20 Nov–31 Dec 2026 · Bali time. Delivery excluded. One discount per booking. Returning offer requires a previous confirmed or paid booking. Enter your code at checkout.</p>
     <span className={styles.feedback} role="status">{copyError ? "Select and copy the code above." : copied ? `${copied} copied` : ""}</span>
   </section>;
 }
