@@ -9,6 +9,9 @@ import { toPublicBooking, toPublicPayment } from "@/lib/bookingView";
 import { logStorageError, storageErrorFromThrown } from "@/lib/storageErrors";
 import { WHATSAPP_FIRST_BOOKING } from "@/lib/bookingMode";
 import { hasIdentity } from "@/lib/identity";
+import { resolveTier } from "@/lib/pricing";
+import { periodFromIso } from "@/lib/quote";
+import { christmasRentalBlockReason, isChristmasPromotion } from "@/lib/promotionRules";
 
 export const runtime = "nodejs";
 
@@ -57,6 +60,14 @@ export async function POST(_req: NextRequest, ctx: Ctx) {
     const previousPayment = await latestPayment(booking.id);
     if (!windowOpen && previousPayment && booking.payment_status === "pending") {
       return NextResponse.json({ok:false,error:"payment_pending_verification",message:"The previous payment is still being verified. Your motorcycle remains reserved; do not start another payment yet."},{status:409});
+    }
+    // Keep already-open payment sessions intact, but don't renew old ineligible Christmas quotes.
+    if (!windowOpen && booking.discount_kind === "promotion" && isChristmasPromotion(booking.discount_code)) {
+      const tierId = resolveTier(periodFromIso(booking.start_at, booking.end_at))?.id;
+      const reason = christmasRentalBlockReason(booking.discount_code, booking.vehicle_model, tierId);
+      if (reason) {
+        return NextResponse.json({ ok: false, error: "discount_changed", message: `${reason} Please start a new booking.` }, { status: 409 });
+      }
     }
     let payment = windowOpen ? previousPayment : null;
 

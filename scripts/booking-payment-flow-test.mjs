@@ -35,9 +35,9 @@ const mocks={
  '@/lib/adminAuth':asModule('export const getAdmin=async()=>null;'),
  '@/lib/identity':asModule('export const hasIdentity=async()=>true;'),
  '@/lib/bookingMode':asModule('export const WHATSAPP_FIRST_BOOKING=false;'),
- '@/lib/discounts':asModule('export const resolveDiscounts=async()=>({options:[]});export const pickDiscount=()=>null;'),
+ '@/lib/rideClub':asModule('export const rideDiscount=async()=>null;'),
  '@/lib/notifications':asModule('export const notifyBookingPaid=async()=>{};'),
- '@/lib/referrals':asModule('export const syncReferralForBooking=async()=>{};'),
+ '@/lib/referrals':asModule('export const syncReferralForBooking=async()=>{};export const findReferralOwner=async()=>null;'),
  '@/lib/midtrans':asModule(`export const MidtransError=globalThis.__paymentTestMidtrans.MidtransError;
  export const mapTransactionStatus=globalThis.__paymentTestMidtrans.mapTransactionStatus;
  export const isMidtransConfigured=()=>true;
@@ -87,6 +87,27 @@ try{
  const stalePromotion=await post(createBooking,{...payload(),discountKey:'promotion:'+randomUUID(),promoCode:'NEWCHRISTMAS'});
  check(stalePromotion.http===409&&stalePromotion.data.error==='discount_changed','A stale selected promotion cannot silently charge the full rental');
  check(await available()===1&&gateway.calls.length===0,'Rejected promotion creates no inventory hold or payment session');
+ const christmas=(await db.query("UPDATE public.promotions SET starts_at=now()-interval '1 day',ends_at=now()+interval '1 day' WHERE code='NEWCHRISTMAS' RETURNING id")).rows[0];
+ const promoChoice={discountKey:'promotion:'+christmas.id,promoCode:'NEWCHRISTMAS'};
+ for (const changes of [{},{endAt:'2098-03-08T09:00:00+08:00',vehicleModel:'athena'}]) {
+  const ineligible=await post(createBooking,{...payload(),...promoChoice,...changes});
+  check(ineligible.http===409&&ineligible.data.error==='discount_changed','A short EDPOWER or a monthly non-EDPOWER booking cannot use Christmas');
+ }
+ check(gateway.calls.length===0&&await available()===1,'Ineligible bookings create no payment or stock hold');
+ const christmasBooking=await post(createBooking,{...payload(),...promoChoice,endAt:'2098-03-08T09:00:00+08:00'});
+ check(christmasBooking.http===201,'An eligible calendar month can be booked with Christmas');
+ const monthlyRow=await bookingRow(christmasBooking.data.booking.bookingCode);
+ check(monthlyRow.discount_idr===Math.round(monthlyRow.base_idr*0.25)&&gateway.calls[0].grossAmount===monthlyRow.total_idr,'An eligible calendar month gets the correct price through the booking and payment APIs');
+ await reset();
+ const legacy=await post(createBooking,payload()),legacyCode=legacy.data.booking.bookingCode;
+ await db.query("UPDATE public.bookings SET promotion_id=$1,discount_kind='promotion',discount_code='NEWCHRISTMAS' WHERE booking_code=$2",[christmas.id,legacyCode]);
+ const payLegacy=()=>post(payBooking,{},'/api/bookings/'+legacyCode+'/pay',{params:Promise.resolve({code:legacyCode})});
+ check((await payLegacy()).data.payment?.snapToken===legacy.data.payment.snapToken,'An already-open Christmas payment can still use its existing token');
+ const legacyOrder=legacy.data.payment.orderId;
+ await syncPaymentStatus(legacyOrder,status(legacyOrder,'expire'),'legacy-fixture-expiry');
+ const renewed=await payLegacy();
+ check(renewed.http===409&&renewed.data.error==='discount_changed'&&gateway.calls.length===1,'An old ineligible Christmas quote cannot start a fresh payment');
+ await reset();
  gateway.onCreate=async input=>check((await globalThis.__paymentTestDb.query('SELECT count(*)::int n FROM public.payments WHERE order_id=$1',[input.orderId])).rows[0].n===1,'Payment intent is durable before the provider request');
  const first=await post(createBooking,payload());check(first.http===201,'Real booking handler returns a payment session');
  const b=await bookingRow(first.data.booking.bookingCode);

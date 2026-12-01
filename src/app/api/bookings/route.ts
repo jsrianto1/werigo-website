@@ -156,6 +156,7 @@ export async function POST(req: NextRequest) {
       const resolution = await resolveDiscounts({
         userId: user.id,
         modelSlug: submission.vehicleModel,
+        tierId: undiscounted.tierId,
         rentalIdr: undiscounted.baseIdr,
         code: submission.promoCode || null,
       });

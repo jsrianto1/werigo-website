@@ -1,23 +1,25 @@
 // Real promotion resolution and SQL guards against a disposable local database.
 // No production connection, customer data, payment provider or env changes.
 import assert from 'node:assert/strict';
-import {registerHooks} from 'node:module';
+import {createRequire,registerHooks} from 'node:module';
 import {readFileSync,readdirSync,existsSync} from 'node:fs';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {randomUUID} from 'node:crypto';
 import {PGlite} from '@electric-sql/pglite';
-const root=new URL('../',import.meta.url),db=new PGlite();
+const root=new URL('../',import.meta.url),db=new PGlite(),require=createRequire(import.meta.url);
 globalThis.__christmasDb={query:async (...args)=>{const r=await db.query(...args);return {...r,rowCount:r.affectedRows??r.rows.length};}};
 const mod=s=>'data:text/javascript,'+encodeURIComponent(s);
 const mocks={
  'server-only':mod('export default {};'),
- '@/lib/db':mod('export const getPool=()=>globalThis.__christmasDb;'),
+ '@/lib/db':mod('export const getPool=()=>globalThis.__christmasDb; export const isDatabaseConfigured=()=>true;'),
+ '@/lib/session':mod('export const getSessionUser=async()=>({id:globalThis.__christmasUser});'),
  '@/lib/referrals':mod('export const findReferralOwner=async()=>null;'),
  '@/lib/settings':mod('export const getReferralSettings=async()=>({});'),
  '@/lib/rideClub':mod('export const rideDiscount=async()=>({points:100,discountIdr:20000});'),
 };
 registerHooks({resolve(specifier,context,next){
  if(mocks[specifier])return {url:mocks[specifier],shortCircuit:true};
+ if(specifier==='next/server')return next(pathToFileURL(require.resolve('next/server.js')).href,context);
  if(specifier.startsWith('@/')){const p=fileURLToPath(new URL('src/'+specifier.slice(2)+'.ts',root));if(existsSync(p))return {url:pathToFileURL(p).href,shortCircuit:true};}
  return next(specifier,context);
 }});
@@ -27,7 +29,9 @@ const {CHRISTMAS_PROMOTIONS_SQL}=await import('../src/lib/christmasPromotionSche
 assert.equal(CHRISTMAS_PROMOTIONS_SQL.replaceAll('\r\n','\n'),sql);
 const {customerContext,createPromotion,updatePromotion}=await import('../src/lib/promotions.ts');
 const {resolveDiscounts,pickDiscount}=await import('../src/lib/discounts.ts');
-const {promotionInputSchema}=await import('../src/lib/promotionRules.ts');
+const {CHRISTMAS_RENTAL_TERMS,promotionInputSchema}=await import('../src/lib/promotionRules.ts');
+const {POST:checkout}=await import('../src/app/api/checkout/discounts/route.ts');
+const {GET:liveOffers}=await import('../src/app/api/promotions/christmas/route.ts');
 const campaigns=(await db.query('select * from public.promotions where code in ($1,$2) order by discount_value desc',['NEWCHRISTMAS','CHRISTMAS26'])).rows;
 assert.equal(campaigns.length,2);
 for(const p of campaigns){
@@ -51,7 +55,7 @@ async function booking(uid,code=null,discount=0,patch={}){
  return id;
 }
 await user('new');await user('returning');await user('ops-linked');await user('unverified',false);
-const input={modelSlug:'edpower',rentalIdr:570000};
+const input={modelSlug:'edpower',tierId:'monthly',rentalIdr:570000};
 let r=await resolveDiscounts({...input,userId:'new',code:' newchristmas '});
 assert.equal(r.codeStatus.ok,true);assert.equal(pickDiscount(r).discountIdr,142500);
 assert.equal(pickDiscount(r).code,'NEWCHRISTMAS');assert.equal(pickDiscount(r,'none'),null);
@@ -79,6 +83,36 @@ for(const uid of ['ops-linked','unverified']){
 assert.equal((await customerContext('ops-linked')).hasPreviousBooking,true);
 assert.equal((await customerContext('unverified')).hasPreviousBooking,false,'Unverified email cannot claim an Ops history');
 assert.equal((await resolveDiscounts({...input,userId:'ops-linked',code:'CHRISTMAS26'})).codeStatus.ok,true);
+// Real checkout quote, resolver and public catalogue. A shorter trip must
+// not qualify via billable-day rounding, a higher base price or more units.
+for (const [code,uid,percent] of [['NEWCHRISTMAS','unverified',25],['CHRISTMAS26','returning',20]]) {
+ globalThis.__christmasUser=uid;
+ for (const [model,startAt,endAt,quantity,eligible] of [
+  ['edpower','2026-12-01T09:00:00+08:00','2026-12-31T09:00:00+08:00',1,false],
+  ['edpower','2026-12-01T09:00:00+08:00','2027-01-01T08:59:00+08:00',2,false],
+  ['edpower','2026-12-01T09:00:00+08:00','2027-01-01T09:00:00+08:00',1,true],
+  ['edpower','2027-01-31T09:00:00+08:00','2027-02-28T09:00:00+08:00',1,true],
+  ['edpower','2027-01-31T09:00:00+08:00','2027-03-01T09:00:00+08:00',1,true],
+  ...['athena','victory','bees'].map(m=>[m,'2026-12-01T09:00:00+08:00','2027-01-01T09:00:00+08:00',1,false]),
+ ]) {
+  const res=await checkout(new Request('https://werigo.co/api/checkout/discounts',{method:'POST',body:JSON.stringify({
+   vehicleModel:model,startAt,endAt,quantity,pickupArea:'showroom',returnArea:'showroom',code,
+  })}));
+  const result=await res.json();
+  assert.equal(res.status,200);
+  assert.equal(result.codeStatus.ok,eligible,`${code} ${model} ${startAt} to ${endAt}`);
+  const promo=result.options.find(o=>o.code===code);
+  if (eligible) assert.equal(promo?.discountIdr,Math.round(result.rentalIdr*percent/100));
+  else {
+   assert.equal(promo,undefined);
+   assert.equal(result.codeStatus.message,CHRISTMAS_RENTAL_TERMS);
+   assert.ok(result.options.some(o=>o.kind==='points'),'Other discounts are unaffected');
+  }
+ }
+}
+const offerResponse=await liveOffers();
+assert.equal(offerResponse.headers.get('Cache-Control'),'no-store');
+assert.equal((await offerResponse.json()).offers.filter(o=>o.description.includes(CHRISTMAS_RENTAL_TERMS)).length,2);
 await user('imported');
 await db.query("insert into ops.customers(id,name,phone,email,created_at,updated_at) values('imported','Import QA','+12025550123','imported@example.invalid',1,1)");
 const imported={id:'qa-import',source_id:'local-qa',source_row:1,customer_id:'imported',customer_name:'Import QA',unit_ids:'[]',model:'edpower',color:'red',vin:'qa',engine_number:'qa',quantity:1,days:3,daily_rate:190000,revenue:570000,start_date:'2026-10-01',end_date:'2026-10-04',source_status:'Done',sales:'',delivery:'',lead_source:'',payment_scheme:'',flags:'[]',finance_ids:'[]',source_data:'{}',followup_state:'returned',followup_note:'',created_at:1,updated_at:1};
@@ -94,4 +128,4 @@ await assert.rejects(booking('returning','CHRISTMAS26',114000),e=>e.code==='P000
 await db.exec("update public.promotions set active=true,ends_at=now()-interval '1 hour',starts_at=now()-interval '1 day' where code='CHRISTMAS26'");
 await assert.rejects(booking('returning','CHRISTMAS26',114000),e=>e.code==='P0002','Expired offer rejected at insert');
 assert.equal(promotionInputSchema.safeParse({code:'INVALID',title:'Invalid',audience:'public',discountType:'percent',discountValue:20,firstBookingOnly:true,returningBookingOnly:true}).success,false);
-await db.close();console.log('PASS: Christmas date boundaries, actual discount resolution, delivery exclusion, one-discount selection, new/returning/Ops eligibility, unverified-email rejection, first-booking hold/reuse guards, exact server amount, pause and expiry.');
+await db.close();console.log('PASS: Both Christmas codes require EDPOWER and a full calendar month; checkout boundaries, public terms, customer eligibility, discount amount, holds, pause and expiry verified.');

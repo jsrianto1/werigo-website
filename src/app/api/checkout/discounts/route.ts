@@ -41,6 +41,7 @@ export async function POST(req: Request) {
     const r = await resolveDiscounts({
       userId: user.id,
       modelSlug: d.vehicleModel,
+      tierId: quote.tierId,
       rentalIdr: quote.baseIdr,
       code: d.code || null,
     });
