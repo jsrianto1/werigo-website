@@ -22,6 +22,9 @@ export const articleInputSchema = z.object({
   sources: z.array(z.object({title:z.string().trim().max(160),url:z.string().trim().max(1000).refine(v=>!v||safeHttps(v),"Use an HTTPS source URL.")}).strict()).max(12),
 }).strict();
 export type ArticleInput = z.infer<typeof articleInputSchema>;
+export function articleBodyImages(body:string): string[] {
+  return [...new Set(richNodes(body).flatMap(n=>n.type==="image"&&n.attrs?.src?[n.attrs.src]:[]))];
+}
 export function parseArticle(value: unknown, publishing = false): ArticleInput {
   const parsed = articleInputSchema.parse(value);
   if (publishing) {

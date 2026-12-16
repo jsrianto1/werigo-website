@@ -6,6 +6,8 @@
 .werigo-article-editor ol { list-style:decimal; padding-left:24px; }
 .werigo-article-editor blockquote { border-left:3px solid var(--primary); padding-left:18px; color:var(--ink-soft); font-style:italic; }
 .werigo-article-editor a { color:var(--primary); text-decoration:underline; text-underline-offset:3px; }
+.werigo-article-editor img { display:block; margin-inline:auto; max-width:100%; height:auto; border-radius:12px; }
+.werigo-article-editor img.ProseMirror-selectednode { outline:2px solid var(--primary); outline-offset:3px; }
 .werigo-article-editor hr { border-color:var(--line); margin:24px 0; }
 .werigo-article-editor p.is-editor-empty:first-child::before { color:var(--ink-faint); }
 @media(max-width:640px){.werigo-article-editor{min-height:320px;padding:18px;}}
