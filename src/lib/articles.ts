@@ -1,6 +1,6 @@
 import "server-only";
 import { query, withTransaction, isDatabaseConfigured } from "@/lib/db";
-import { parseArticle, articleCanonical, type Article, type ArticleInput, type ArticleRevision } from "@/lib/articleRules";
+import { parseArticle, articleCanonical, articleBodyImages, type Article, type ArticleInput, type ArticleRevision } from "@/lib/articleRules";
 import { contentMediaIds } from "@/lib/cmsRules";
 import { ContentConflict, ContentMissing } from "@/lib/cms";
 import type { SitemapEntry } from "@/lib/sitemap-content";
@@ -46,7 +46,7 @@ export async function writeArticle(id: string | null, value: unknown, version: n
     }
     const payload: ArticleInput = parseArticle(action === "unpublish" ? row!.draft : value, action === "publish");
     if (row?.first_published_at && payload.slug !== row.slug) throw new ContentConflict("Published article URLs stay fixed.");
-    const ids = contentMediaIds(payload);
+    const ids = contentMediaIds([payload.image, ...articleBodyImages(payload.body)]);
     if (ids.length && (await client.query("select id from werigo_cms_media where id=any($1::uuid[])", [ids])).rows.length !== ids.length) throw new ContentMissing("Choose an existing image.");
     const json = JSON.stringify(payload);
     const result = row ? await client.query(`update werigo_articles set slug=$2,draft=$3::jsonb,
