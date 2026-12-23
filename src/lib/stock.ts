@@ -11,7 +11,7 @@ import {opsEnabled,opsAvailability} from '@/lib/opsInventory';
  * team outside the online flow.
  */
 
-export const MODELS = ["bees", "victory", "athena", "edpower"] as const;
+export const MODELS = ["bees", "bees-pro", "victory", "athena", "tank", "edpower"] as const;
 export type ModelSlug = (typeof MODELS)[number];
 
 export interface StockRow {

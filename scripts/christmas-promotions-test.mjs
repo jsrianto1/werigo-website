@@ -93,7 +93,7 @@ for (const [code,uid,percent] of [['NEWCHRISTMAS','unverified',25],['CHRISTMAS26
   ['edpower','2026-12-01T09:00:00+08:00','2027-01-01T09:00:00+08:00',1,true],
   ['edpower','2027-01-31T09:00:00+08:00','2027-02-28T09:00:00+08:00',1,true],
   ['edpower','2027-01-31T09:00:00+08:00','2027-03-01T09:00:00+08:00',1,true],
-  ...['athena','victory','bees'].map(m=>[m,'2026-12-01T09:00:00+08:00','2027-01-01T09:00:00+08:00',1,false]),
+  ...['athena','victory','bees','bees-pro','tank'].map(m=>[m,'2026-12-01T09:00:00+08:00','2027-01-01T09:00:00+08:00',1,false]),
  ]) {
   const res=await checkout(new Request('https://werigo.co/api/checkout/discounts',{method:'POST',body:JSON.stringify({
    vehicleModel:model,startAt,endAt,quantity,pickupArea:'showroom',returnArea:'showroom',code,

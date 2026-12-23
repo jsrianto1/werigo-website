@@ -17,7 +17,7 @@ import { pricingTiers, ratesIdrPerDay, formatIdr } from "@/lib/pricing";
 import { formatUsdApprox, usdEstimateNote } from "@/lib/currency";
 import { getUsdIdrRate } from "@/lib/exchangeRate";
 
-export const metadata = pageMetadata("Compare Electric Motorcycles & Rates in Bali", "Compare four Wedison electric motorcycles in Bali. Daily rates from Rp90,000, plus weekly and monthly options. Helmets on request; hotel delivery by arrangement.", "/fleet");
+export const metadata = pageMetadata("Compare Electric Motorcycles & Rates in Bali", "Compare six Wedison electric motorcycles in Bali. Daily rates from Rp90,000, plus weekly and monthly options. Helmets on request; hotel delivery by arrangement.", "/fleet");
 
 export default async function FleetPage() {
   const cards = getPrimaryCards();
@@ -34,7 +34,7 @@ export default async function FleetPage() {
           lede="Compare electric motorcycles for beach days, everyday trips and a longer stay. Choose your dates for a rental estimate."
           id="fleet-title"
         />
-        <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
           {cards.map((entry) => (
             <VehicleCard key={entry.id} entry={entry} />
           ))}

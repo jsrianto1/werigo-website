@@ -80,6 +80,8 @@ export const pricingTiers: PricingTier[] = [
  */
 export const ratesIdrPerDay: Record<string, Record<PricingTierId, number>> = {
   bees: { daily: 90000, weekly: 80000, twoWeeks: 70000, threeWeeks: 60000, monthly: 50000 },
+  "bees-pro": { daily: 105000, weekly: 90000, twoWeeks: 80000, threeWeeks: 65000, monthly: 55000 },
+  tank: { daily: 150000, weekly: 130000, twoWeeks: 110000, threeWeeks: 90000, monthly: 75000 },
   victory: { daily: 120000, weekly: 100000, twoWeeks: 85000, threeWeeks: 70000, monthly: 60000 },
   athena: { daily: 140000, weekly: 120000, twoWeeks: 100000, threeWeeks: 80000, monthly: 70000 },
   edpower: { daily: 190000, weekly: 150000, twoWeeks: 125000, threeWeeks: 100000, monthly: 93333 },
@@ -94,6 +96,8 @@ export const pricingUpdatedAt = "2026-08-19";
  */
 export const retailMonthlyIdr: Record<string, number> = {
   bees: 1500000,
+  "bees-pro": 1650000,
+  tank: 2250000,
   victory: 1800000,
   athena: 2100000,
   edpower: 2800000,

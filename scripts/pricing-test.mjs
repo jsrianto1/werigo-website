@@ -10,6 +10,7 @@ import {
   estimateRental,
   minRiderAge,
   ratesIdrPerDay,
+  retailMonthlyIdr,
 } from "../src/lib/pricing.ts";
 
 let failures = 0;
@@ -85,7 +86,11 @@ check("Victory monthly total = rate x 31 days", monthly.totalIdr, 60000 * 31);
 // ---- Approved rate table integrity ----
 check("Bees daily rate", ratesIdrPerDay.bees.daily, 90000);
 check("EdPower monthly rate", ratesIdrPerDay.edpower.monthly, 93333);
-check("exactly four models priced", Object.keys(ratesIdrPerDay).sort(), ["athena", "bees", "edpower", "victory"]);
+check("Bees Pro flyer rates", Object.values(ratesIdrPerDay["bees-pro"]), [105000,90000,80000,65000,55000]);
+check("Tank flyer rates", Object.values(ratesIdrPerDay.tank), [150000,130000,110000,90000,75000]);
+check("Bees Pro 30-day base", retailMonthlyIdr["bees-pro"],1650000);
+check("Tank 30-day base", retailMonthlyIdr.tank,2250000);
+check("six models priced", Object.keys(ratesIdrPerDay).sort(), ["athena", "bees", "bees-pro", "edpower", "tank", "victory"]);
 
 // ---- Age + USD policy ----
 check("EdPower minimum age is 25", minRiderAge.edpower, 25);

@@ -1,6 +1,6 @@
-export const MODELS=["bees","victory","athena","edpower"] as const;
-export const MODEL_NAMES:Record<string,string>={bees:"Bees",victory:"Victory",athena:"Athena",edpower:"EdPower"};
-export const RATES:Record<string,number[]>={bees:[90000,80000,70000,60000,50000],victory:[120000,100000,85000,70000,60000],athena:[140000,120000,100000,80000,70000],edpower:[190000,150000,125000,100000,2800000/30]};
+export const MODELS=["bees","bees-pro","victory","athena","tank","edpower"] as const;
+export const MODEL_NAMES:Record<string,string>={bees:"Bees","bees-pro":"Bees Pro",tank:"Tank",victory:"Victory",athena:"Athena",edpower:"EdPower"};
+export const RATES:Record<string,number[]>={bees:[90000,80000,70000,60000,50000],"bees-pro":[105000,90000,80000,65000,55000],tank:[150000,130000,110000,90000,75000],victory:[120000,100000,85000,70000,60000],athena:[140000,120000,100000,80000,70000],edpower:[190000,150000,125000,100000,2800000/30]};
 export const PARTNER_RATES:Record<string,number>={bees:1200000,victory:1400000,athena:1650000,edpower:2200000};
 export const TIER_NAMES=["2–6 hari","7–13 hari","14–20 hari","21 hari–<1 bulan","≥1 bulan kalender"];
 export const DAY=86400000;

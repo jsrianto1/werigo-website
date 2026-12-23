@@ -8,7 +8,7 @@
  * "Werigo <Model>".
  *
  * All specifications below are APPROVED official Wedison product
- * information (2026-07-26). Do not add specs that are not listed —
+ * information (existing entries: 2026-07-26; Bees Pro and Tank: 2026-11-18). Do not add specs that are not listed —
  * fields intentionally left undefined are not yet approved.
  * Rental prices are intentionally absent: rates are provided on
  * request until approved figures exist.
@@ -29,7 +29,7 @@ export interface WedisonEntry {
   variant: VariantName | null;
   /** Full product name, e.g. "Wedison Victory Extended" */
   displayName: string;
-  /** True for the four entries shown as primary fleet cards */
+  /** True for entries shown as primary fleet cards */
   primaryCard: boolean;
   positioning: string;
   /** One-line "Best for" cue, derived only from the description */
@@ -84,6 +84,26 @@ export const wedisonFleet: WedisonEntry[] = [
     homeCharging:
       "Approximately 4 to 6 hours from a 220V outlet with the official Wedison charger",
     supercharge: false,
+    includedEquipment: ["Installed premium phone holder"],
+    listed: true,
+    featured: true,
+  },
+  {
+    id: "bees-pro",
+    modelSlug: "bees-pro",
+    brand: "Wedison",
+    model: "Bees Pro",
+    variant: null,
+    displayName: "Wedison Bees Pro",
+    primaryCard: true,
+    positioning: "Compact electric motorcycle for everyday trips",
+    bestFor: "Everyday island trips",
+    description: "The Wedison Bees Pro supports home charging and Wedison SuperCharge. Manufacturer data lists 90 km at 40 km/h; actual range varies with riding conditions.",
+    motorW: 1500,
+    topSpeedKmh: 60,
+    batteryWh: 2534,
+    claimedRangeKm: 90,
+    supercharge: true,
     includedEquipment: ["Installed premium phone holder"],
     listed: true,
     featured: true,
@@ -193,6 +213,26 @@ export const wedisonFleet: WedisonEntry[] = [
     includedEquipment: ["Installed premium phone holder"],
     listed: true,
     featured: false,
+  },
+  {
+    id: "tank",
+    modelSlug: "tank",
+    brand: "Wedison",
+    model: "Tank",
+    variant: null,
+    displayName: "Wedison Tank",
+    primaryCard: true,
+    positioning: "Versatile electric motorcycle for island trips",
+    bestFor: "Everyday island trips",
+    description: "The Wedison Tank supports home charging and Wedison SuperCharge. Manufacturer data lists 120 km at 45 km/h; actual range varies with riding conditions.",
+    motorW: 3000,
+    topSpeedKmh: 70,
+    batteryWh: 3456,
+    claimedRangeKm: 120,
+    supercharge: true,
+    includedEquipment: ["Installed premium phone holder"],
+    listed: true,
+    featured: true,
   },
   {
     id: "edpower",

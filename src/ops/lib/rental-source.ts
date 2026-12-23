@@ -2,7 +2,7 @@ import type {Row} from './domain';
 export const WERIGO_SHEET='1M90TeQ6kZvMSpAjanPTrOPU9pyLf4uXq2DNsqXtv2pk';
 const clean=(v:unknown)=>String(v??'').trim();
 const norm=(v:unknown)=>clean(v).toLowerCase().replace(/[^a-z0-9]/g,'');
-const model=(v:unknown)=>{const m=norm(v);if(!['athena','victory','edpower','bees'].includes(m))throw new Error('Unknown motorcycle model.');return m;};
+const model=(v:unknown)=>{const m=norm(v).replace(/\s+/g,'-');if(!['athena','victory','edpower','bees','bees-pro','tank'].includes(m))throw new Error('Unknown motorcycle model.');return m;};
 const money=(v:unknown)=>{const n=Number(clean(v).replace(/[^0-9.-]/g,''));if(!Number.isSafeInteger(n)||n<0||n>1000000000)throw new Error('Invalid source amount.');return n;};
 function dateValue(raw:unknown){const s=clean(raw),m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);if(!m)return '';const a=+m[1],b=+m[2],y=+m[3];if(y<2000||y>2100)return '';const iso=`${y}-${String(b).padStart(2,'0')}-${String(a).padStart(2,'0')}`;return Number.isFinite(Date.parse(iso))&&new Date(iso).toISOString().slice(0,10)===iso?iso:'';}
 const financeRows:Record<number,string[]>={2:['c18','c19'],3:['a12'],4:['c17'],5:['c36'],6:['c20'],7:['c21'],8:['c22'],10:['a13'],11:['c29','r11'],12:['c23'],13:['c26'],14:['c25'],15:['c32'],16:['c33'],17:['c31'],18:['c24'],19:['c30'],20:['a14'],21:['c34'],22:['c27'],23:['c35'],24:['c28'],25:['c37'],26:['c38','r12'],27:['c40'],28:['c39'],29:['c41'],30:['a15'],31:['c42'],32:['c43'],33:['a16'],34:['a17'],35:['a18']};

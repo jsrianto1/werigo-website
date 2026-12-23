@@ -63,6 +63,8 @@ export const compatibleModelSlugs: string[] = [
   "athena",
   "athena-extended",
   "edpower",
+  "bees-pro",
+  "tank",
 ];
 
 /**

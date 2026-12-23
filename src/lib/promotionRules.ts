@@ -17,7 +17,7 @@ export const AUDIENCE_LABELS: Record<Audience, string> = {
   assigned: "Voucher (only customers it is given to)",
 };
 
-export const MODEL_SLUGS = ["bees", "victory", "athena", "edpower"] as const;
+export const MODEL_SLUGS = ["bees", "bees-pro", "victory", "athena", "tank", "edpower"] as const;
 
 export const CHRISTMAS_PROMO_CODES = ["NEWCHRISTMAS", "CHRISTMAS26"] as const;
 export const CHRISTMAS_RENTAL_TERMS = "Valid only on EDPOWER rentals of at least one calendar month.";

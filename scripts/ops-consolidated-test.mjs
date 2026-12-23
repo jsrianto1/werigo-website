@@ -69,4 +69,15 @@ await db.query("UPDATE ops.rental_records SET followup_state='returned',returned
 await website({finish:start+25*3600000});check(true,'Open source rental stays held past planned end; audited return releases it; two billed days accepts 25 hours');
 check(compileOpsSql("SELECT '?' AS literal FROM units WHERE id=? AND updated_at>?",['test',now])==="SELECT '?' AS literal FROM units WHERE id=$1 AND updated_at>$2::bigint",'Placeholder adapter preserves quoted text and timestamp width');
 check(compileOpsSql('INSERT INTO audit SELECT ? WHERE changes()>0',['test'],1).endsWith('WHERE 1>0'),'Conditional audit uses the preceding statement result within the transaction');
+// New fleet models start closed until real physical units are recorded.
+for(const model of ['bees-pro','tank']){
+ check((await db.query('SELECT total_units FROM public.vehicle_stock WHERE model=$1',[model])).rows[0].total_units===0,model+' website fallback stock starts at zero');
+ await rejects(()=>website({model}),/stock_unavailable/);
+ await db.query("INSERT INTO ops.units(id,code,model,usage,state,created_at,updated_at) VALUES($1,$1,$2,'rental','ready',$3,$3)",['test-'+model,model,now]);
+ const booking=await website({model});
+ check((await db.query("SELECT unit_ids FROM ops.bookings WHERE id=$1",['web:'+booking])).rows[0].unit_ids.includes('test-'+model),model+' website reserves matching physical unit');
+ await rejects(()=>website({model}),/stock_unavailable/);
+ await db.query("UPDATE public.bookings SET status='cancelled' WHERE id=$1",[booking]);
+ check((await db.query("SELECT count(*)::int n FROM ops.available_units($1,'',$2,$3)",[model,end,start])).rows[0].n===1,model+' cancellation restores stock');
+}
 await db.close();console.log(`${checks} consolidated inventory, payment, handover and SQL checks passed.`);

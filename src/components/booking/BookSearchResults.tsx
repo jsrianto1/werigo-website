@@ -23,7 +23,7 @@ import { getPickupPoint } from "@/data/locations";
 import { rentalDays, isValidPeriod, type RentalPeriod } from "@/lib/pricing";
 
 /**
- * Booking steps 1–3: search (if no params), then the four Wedison
+ * Booking steps 1–3: search (if no params), then the listed Wedison
  * rental models, then selection → checkout. No rental prices are
  * shown — rates are always provided on request.
  */

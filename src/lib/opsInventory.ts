@@ -8,7 +8,7 @@ export async function opsAvailability(start:string,end:string){
  const rows=await getPool().query(`SELECT m.model,
  (SELECT count(*)::int FROM ops.units u WHERE u.model=m.model AND u.usage='rental') total,
  (SELECT count(*)::int FROM ops.available_units(m.model,'',$2::bigint,$1::bigint)) available
- FROM (VALUES ('bees'),('victory'),('athena'),('edpower')) m(model)`,[Date.parse(start),Date.parse(end)]);
+ FROM (VALUES ('bees'),('bees-pro'),('victory'),('athena'),('tank'),('edpower')) m(model)`,[Date.parse(start),Date.parse(end)]);
  return rows.rows as {model:string;total:number;available:number}[];
 }
 // Compatibility for existing payment/admin callers. Physical allocation already

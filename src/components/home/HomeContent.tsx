@@ -53,7 +53,7 @@ export function HomeContent({ content }: { content: HomeContentData }) {
 
       <Section labelledBy="fleet-heading" className="!pt-6">
         <div className="section-intro"><h2 id="fleet-heading"><CmsText value={content.copy.fleetTitle}/></h2><p><CmsText value={content.copy.fleetIntro}/></p></div>
-        <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">{bikes.map(entry => <VehicleCard key={entry.id} entry={entry} />)}</div>
+        <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">{bikes.map(entry => <VehicleCard key={entry.id} entry={entry} />)}</div>
         <p className="mt-5 text-sm text-ink-soft"><T>{"Rates are per motorcycle, per day. Daily tier: 2 to 6 days. Monthly tier: 1 month or longer. Availability and final quote confirmed on WhatsApp."}</T></p>
         <Link href="/fleet" className="text-link mt-6"><T>{"Compare all models"}</T>{" "}<ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
       </Section>

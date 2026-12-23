@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
  * booking API recomputes the same thing when charging.
  */
 const bodySchema = z.object({
-  vehicleModel: z.enum(["bees", "victory", "athena", "edpower"]),
+  vehicleModel: z.enum(["bees", "bees-pro", "victory", "athena", "tank", "edpower"]),
   startAt: z.iso.datetime({ offset: true }),
   endAt: z.iso.datetime({ offset: true }),
   quantity: z.number().int().min(1).max(10),

@@ -33,7 +33,7 @@ for(const model of Object.keys(ratesIdrPerDay)) {
     assert.equal(estimate.tier.id,tier);count++;
   }
 }
-for(const model of ['bees','victory','athena']) {
+for(const model of ['bees','victory','athena','bees-pro','tank']) {
   assert.equal(estimateRental(model,period('2026-10-01','2026-11-01')).totalIdr,ratesIdrPerDay[model].monthly*31,'Other monthly pricing unchanged');
 }
 for(const quantity of [1,2,4,10]) {

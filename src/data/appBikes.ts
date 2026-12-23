@@ -18,7 +18,7 @@ export interface AppBike {
 
 /** App-only presentation. Specifications stay in the approved Wedison fleet data. */
 export function getAppBikes(): AppBike[] {
-  const order = ["edpower", "athena", "victory", "bees"];
+  const order = ["edpower", "tank", "athena", "victory", "bees-pro", "bees"];
   return getListedModels().map(bike => {
     const power = sharedSpec(bike.modelSlug, "motorW");
     const range = sharedSpec(bike.modelSlug, "claimedRangeKm");
@@ -55,6 +55,16 @@ export function getAppBikes(): AppBike[] {
           { title: "Braking with CBS", detail: brakes ?? "" },
           { title: "Two ways to charge", detail: "Supports home charging and Wedison SuperCharge." },
         ],
+      },
+      "bees-pro": {
+        character: "Compact urban ride",
+        introduction: "A compact electric motorcycle for everyday island trips, with home charging and SuperCharge compatibility.",
+        highlights: [{ title: "Range", detail: "90 km at 40 km/h (manufacturer data)" }, { title: "Top speed", detail: "60 km/h" }, { title: "Motor", detail: "1,500 W rated" }, { title: "Charging", detail: "Home charging and SuperCharge" }],
+      },
+      tank: {
+        character: "Versatile island ride",
+        introduction: "An electric motorcycle for everyday island journeys with home charging and SuperCharge compatibility.",
+        highlights: [{ title: "Range", detail: "120 km at 45 km/h (manufacturer data)" }, { title: "Top speed", detail: "70 km/h" }, { title: "Motor", detail: "3,000 W rated" }, { title: "Charging", detail: "Home charging and SuperCharge" }],
       },
       bees: {
         character: "The compact city companion",

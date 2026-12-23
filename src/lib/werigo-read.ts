@@ -42,7 +42,7 @@ const reference = z.string().trim().regex(/^[A-Za-z0-9-]{3,50}$/).transform(v=>v
 const limit = z.number().int().min(1).max(25).default(12);
 export const readRequest = z.discriminatedUnion('tool',[
   z.strictObject({tool:z.literal('list_bookings'), args:z.strictObject({reference, status:z.string().regex(/^[a-z_]{2,30}$/).optional(), source:z.enum(['website','ops']).optional(),limit})}),
-  z.strictObject({tool:z.literal('check_stock'), args:z.strictObject({start:z.iso.datetime({offset:true}),end:z.iso.datetime({offset:true}),model:z.enum(['bees','victory','athena','edpower']).optional()})}),
+  z.strictObject({tool:z.literal('check_stock'), args:z.strictObject({start:z.iso.datetime({offset:true}),end:z.iso.datetime({offset:true}),model:z.enum(['bees','bees-pro','victory','athena','tank','edpower']).optional()})}),
   z.strictObject({tool:z.literal('check_rental_status'), args:z.strictObject({reference,status:z.enum(['scheduled','active','open_import','overdue','returned']).optional(),limit})}),
 ]);
 
@@ -82,7 +82,7 @@ export async function runWerigoRead(client:Pick<PoolClient,'query'>, request:z.i
     const {rows}=await client.query(`SELECT m.model,
       (SELECT count(*)::int FROM ops.units u WHERE u.model=m.model AND u.usage='rental') AS rental_units,
       (SELECT count(*)::int FROM ops.available_units(m.model,'',$2::bigint,$1::bigint)) AS available
-      FROM (VALUES ('bees'),('victory'),('athena'),('edpower')) m(model)
+      FROM (VALUES ('bees'),('bees-pro'),('victory'),('athena'),('tank'),('edpower')) m(model)
       WHERE ($3::text IS NULL OR m.model=$3) ORDER BY m.model`,[period.start,period.end,a.model??null]);
     return {starts_at:new Date(period.start).toISOString(),ends_at:new Date(period.end).toISOString(),stock:rows};
   }

@@ -10,7 +10,7 @@ export function MarketingEvents() {
   useEffect(() => {
     if (previous.current === pathname) return;
     previous.current = pathname;
-    const model = pathname.match(/^\/fleet\/(bees|victory|athena|edpower)$/)?.[1];
+    const model = pathname.match(/^\/fleet\/(bees|bees-pro|victory|athena|tank|edpower)$/)?.[1];
     if (model) trackMarketingEvent("view_vehicle", { content_ids: [model], content_type: "product" });
     if (pathname === "/book/checkout") trackMarketingEvent("begin_checkout");
   }, [pathname]);

@@ -8,7 +8,7 @@ const { getAppBikes } = await import('../src/data/appBikes.ts');
 const { getListedModels, sharedSpec } = await import('../src/data/vehicles.ts');
 const bikes = getAppBikes();
 assert.equal(bikes.length,getListedModels().length);
-assert.deepEqual(bikes.map(b=>b.id),['edpower','athena','victory','bees']);
+assert.deepEqual(bikes.map(b=>b.id),['edpower','tank','athena','victory','bees-pro','bees']);
 assert.equal(bikes[0].image,'/app/edpower-red.webp');
 assert.equal(bikes[0].minimumAge,25);
 for(const bike of bikes) {
@@ -25,4 +25,4 @@ const bees=bikes.find(b=>b.id==='bees');
 assert.equal(bees.supercharge,false);
 assert.ok(bees.highlights.some(h=>h.detail.includes('does not support SuperCharge')));
 assert.ok(bikes[0].highlights.some(h=>h.detail.includes('Apple CarPlay') && h.detail.includes('Android Auto')));
-console.log('PASS: four model-specific profiles use approved shared specs, EdPower red leads, rider age shown, Bees charging remains accurate, no colour selection.');
+console.log('PASS: six model-specific profiles use approved shared specs, EdPower red leads, rider age shown, Bees charging remains accurate, no colour selection.');

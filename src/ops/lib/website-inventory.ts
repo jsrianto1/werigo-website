@@ -16,7 +16,7 @@ export interface WebsiteBooking {
 export function parseWebsiteBooking(input:unknown):WebsiteBooking {
  const b=input as WebsiteBooking;
  if(!b || !/^[0-9a-f-]{36}$/i.test(b.id) || !/^WRG-[A-Z0-9-]{4,60}$/i.test(b.code)
-  || !Number.isSafeInteger(b.revision)||b.revision<1 || !['bees','victory','athena','edpower'].includes(b.model)
+  || !Number.isSafeInteger(b.revision)||b.revision<1 || !['bees','bees-pro','victory','athena','tank','edpower'].includes(b.model)
   || !Number.isInteger(b.quantity)||b.quantity<1||b.quantity>4
   || !Number.isSafeInteger(b.start)||!Number.isSafeInteger(b.end)||Math.ceil((b.end-b.start)/86400000)<2||b.end-b.start>730*86400000
   || !['pending','paid','confirmed','released'].includes(b.state)

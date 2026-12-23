@@ -58,6 +58,9 @@ export const media = {
   },
 
   // ---- Fleet (per model: main, side, detail) ----
+  "fleet-tank-main": { kind: "image", src: "/media/fleet/tank/catalog.webp", alt: "Navy Wedison Tank electric motorcycle", width: 482, height: 400, available: true },
+  "fleet-tank-detail": { kind: "image", src: "/media/fleet/tank/navy-detail.webp", alt: "Navy Wedison Tank detail", width: 1440, height: 960, available: true },
+  "fleet-bees-pro-main": { kind: "image", src: "/media/fleet/bees-pro/catalog.webp", alt: "Wedison Bees Pro electric motorcycle", width: 960, height: 640, available: true },
   "fleet-bees-main": { kind: "image", src: "/media/fleet/bees/catalog.webp", alt: "Wedison Bees electric motorcycle available for rent through Werigo in Bali, main product photo", width: 760, height: 694, available: true },
   "fleet-bees-side": { kind: "image", src: "/media/fleet/bees/side.jpg", alt: "Side view of the Wedison Bees", width: 1600, height: 1200, available: false },
   "fleet-bees-detail": { kind: "image", src: "/media/fleet/bees/detail.jpg", alt: "Detail view of the Wedison Bees", width: 1600, height: 1200, available: false },

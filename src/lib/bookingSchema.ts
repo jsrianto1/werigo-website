@@ -9,7 +9,7 @@ import { getPickupPoint } from "@/data/locations";
  * accepted from the client at all.
  */
 
-const MODEL_SLUGS = ["bees", "victory", "athena", "edpower"] as const;
+const MODEL_SLUGS = ["bees", "bees-pro", "victory", "athena", "tank", "edpower"] as const;
 
 /** Normalize a phone number to +<digits> international format. */
 export function normalizeWhatsApp(raw: string): string | null {

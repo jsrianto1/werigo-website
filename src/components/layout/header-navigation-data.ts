@@ -6,7 +6,7 @@ export const headerGroups = [
     image: "/app/edpower-red.webp", imageAlt: "Red Wedison EdPower electric motorcycle",
     href: "/fleet", action: "Find your ride",
     links: [
-      { href: "/fleet", label: "Our Fleet", description: "Compare your four electric rides." },
+      { href: "/fleet", label: "Our Fleet", description: "Compare your six electric rides." },
       { href: "/monthly-scooter-rental-bali", label: "Monthly Rentals", description: "A ride for your everyday Bali." },
       { href: "/delivery-areas", label: "Delivery Areas", description: "From our showroom to your stay." },
       { href: "/how-it-works", label: "How It Works", description: "Your booking, step by step." },
