@@ -7,6 +7,7 @@ import { registerHooks, createRequire } from "node:module";
 import { randomUUID } from "node:crypto";
 import ts from "typescript";
 import sharp from "sharp";
+import { getSchema } from "@tiptap/react";
 import { PGlite } from "@electric-sql/pglite";
 
 const require = createRequire(import.meta.url);
@@ -29,6 +30,7 @@ registerHooks({
   resolve(specifier, context, next) {
     if (specifier in mocks) return { url: virtual(mocks[specifier]), shortCircuit: true };
     if (specifier === "next/server") return next(pathToFileURL(require.resolve("next/server.js")).href, context);
+    if (specifier === "next/image") return {url:virtual(`import image from ${JSON.stringify(pathToFileURL(require.resolve("next/image.js")).href)}; export default image.default;`),shortCircuit:true};
     if (specifier.startsWith("@/")) {
       let file = resolve("src", specifier.slice(2));
       if (!extname(file)) file += existsSync(file+".ts") ? ".ts" : ".tsx";
@@ -50,12 +52,14 @@ const { CMS_SQL }=await import("../src/lib/cmsSchema.ts");
 const { ARTICLES_SQL }=await import("../src/lib/articleSchema.ts");
 const { newArticle,parseArticle,articleSearchTitle }=await import("../src/lib/articleRules.ts");
 const { parseRichBody }=await import("../src/lib/articleRichText.ts");
+const { articleEditorExtensions }=await import("../src/lib/articleEditorExtensions.ts");
 const { articleHealth }=await import("../src/lib/articleHealth.ts");
 const service=await import("../src/lib/articles.ts");
 const api=await import("../src/app/api/admin/articles/route.ts");
 const setup=await import("../src/app/api/admin/articles/setup/route.ts");
 const { ContentConflict,ContentMissing }=await import("../src/lib/cms.ts");
 const { ArticleBody }=await import("../src/components/articles/ArticleBody.tsx");
+const mediaApi=await import("../src/app/api/media/[id]/route.ts");
 const React=await import("react");const {renderToStaticMarkup}=await import("react-dom/server");
 const origin="https://werigo.co";const admin={id:"article-editor",email:"editor@example.test",name:"Editor",role:"admin",mustChangePassword:false};
 let checks=0;
@@ -85,6 +89,12 @@ try {
   parseArticle(draft);checks++;invalid(()=>parseArticle(draft,true));parseArticle(publish,true);checks++;
   invalid(()=>parseArticle({...draft,publishDate:"not-a-date"}));invalid(()=>parseArticle({...draft,image:"/media/../secret.png"}));
   invalid(()=>parseArticle({...draft,body:"<script>alert(1)</script>"}));
+  const editorSchema=getSchema(articleEditorExtensions);
+  const linkFromEditor=editorSchema.nodes.doc.create(null,editorSchema.nodes.paragraph.create(null,
+    editorSchema.text("Fleet", [editorSchema.marks.link.create({href:"/fleet"})]))).toJSON();
+  equal(parseRichBody(JSON.stringify(linkFromEditor)).content[0].content[0].marks[0].attrs.href,"/fleet","Real editor link JSON round-trips");
+  const linkedHtml=renderToStaticMarkup(React.createElement(ArticleBody,{body:JSON.stringify(linkFromEditor)}));
+  ok(linkedHtml.includes('href="/fleet"')&&!linkedHtml.includes('target="_blank"'));
   for(const href of ["javascript:alert(1)","data:text/html,test","//evil.example/x","https://user:pass@example.test","/\\evil.example/x"])invalid(()=>parseRichBody(doc([{type:"paragraph",content:[{type:"text",text:"Click",marks:[{type:"link",attrs:{href}}]}]}])));
   let deep=para("Too deep");for(let i=0;i<14;i++)deep={type:"blockquote",content:[deep]};invalid(()=>parseRichBody(doc([deep])));
   invalid(()=>parseRichBody(doc([{type:"paragraph",content:[{type:"heading",attrs:{level:2},content:[]}]}])));
@@ -132,9 +142,31 @@ try {
   equal((await service.getArticleDraft(other.id)).version,1,"Missing image rolls back article write");
   const pix=await sharp({create:{width:2,height:2,channels:3,background:"#007d70"}}).webp().toBuffer();
   const imageId=randomUUID();await db.query("insert into werigo_cms_media(id,name,body,mime,width,height,sha256,created_by) values($1,'test cover',$2,'image/webp',2,2,'test', $3)",[imageId,pix,admin.email]);
-  const withUpload={...publish,slug:other.slug,image:"/api/media/"+imageId};
+  const bodyImageId=randomUUID();await db.query("insert into werigo_cms_media(id,name,body,mime,width,height,sha256,created_by) values($1,'test body image',$2,'image/webp',2,2,'body', $3)",[bodyImageId,pix,admin.email]);
+  const bodyPhoto={type:"image",attrs:{src:"/api/media/"+bodyImageId,alt:"Werigo parking area"}};
+  equal(JSON.parse(JSON.stringify(editorSchema.nodeFromJSON(bodyPhoto))),bodyPhoto,"The editor and article schema agree on image nodes");
+  const withBodyImage=photo=>doc([...JSON.parse(goodBody).content,photo]);
+  for(const attrs of [{src:bodyPhoto.attrs.src,alt:" "},{src:"https://example.test/photo.png",alt:"External image"},{src:"/media/../out.png",alt:"Invalid path"}])
+    invalid(()=>parseRichBody(withBodyImage({type:"image",attrs})));
+  const wrongLocal={...publish,slug:other.slug,body:withBodyImage({type:"image",attrs:{src:"/media/missing-article-image.webp",alt:"Missing"}})};
+  const missingLocal=await api.POST(request(cmd(other.id,wrongLocal,1)));
+  equal(missingLocal.status,422);ok((await missingLocal.json()).fieldErrors.body);
+  const wrongUpload={...publish,slug:other.slug,body:withBodyImage({type:"image",attrs:{...bodyPhoto.attrs,src:"/api/media/"+randomUUID()}})};
+  await status(api.POST(request(cmd(other.id,wrongUpload,1))),422,"Unknown uploaded body image cannot be saved");
+  const withUpload={...publish,slug:other.slug,image:"/api/media/"+imageId,body:withBodyImage(bodyPhoto)};
   await service.writeArticle(other.id,withUpload,1,"draft",admin.email);equal((await db.query("select public from werigo_cms_media where id=$1",[imageId])).rows[0].public,false);
+  const getBodyMedia=()=>mediaApi.GET(new Request(origin+bodyPhoto.attrs.src),{params:Promise.resolve({id:bodyImageId})});
+  equal((await service.getArticleDraft(other.id)).body,withUpload.body,"Draft retains inline image");
+  await status(getBodyMedia(),200,"Editor can preview a private body image");
+  state.admin=null;await status(getBodyMedia(),404,"Anonymous readers cannot see a draft upload");
+  state.admin=admin;
   await service.writeArticle(other.id,withUpload,2,"publish",admin.email);equal((await db.query("select public from werigo_cms_media where id=$1",[imageId])).rows[0].public,true);
+  state.admin=null;await status(getBodyMedia(),200,"Public body image loads after article publish");
+  const publishedWithImage=await service.getArticle(other.slug);
+  const imageHtml=renderToStaticMarkup(React.createElement(ArticleBody,{body:publishedWithImage.body}));
+  ok(imageHtml.includes(`src="${bodyPhoto.attrs.src}"`)&&imageHtml.includes('alt="Werigo parking area"'));
+  equal(publishedWithImage.image,withUpload.image,"Body media does not replace the cover");
+  state.admin=admin;
   const live=await service.getArticleDraft(article.id);
   await service.writeArticle(article.id,{...publish,noindex:true},live.version,"publish",admin.email);
   ok(await service.getArticle(article.slug),"Noindex is public, not draft-private");ok(!(await service.articleSitemapEntries()).some(e=>e.url.endsWith("/"+article.slug)));
