@@ -6,11 +6,12 @@ import { revalidatePath } from "next/cache";
 import { contentAdmin, sameOrigin, boundedBody } from "@/lib/cmsAccess";
 import { isResponse, storageFailed, fieldErrors } from "@/lib/adminApi";
 import { articlesReady, listArticles, articleRevisions, writeArticle } from "@/lib/articles";
-import { parseArticle } from "@/lib/articleRules";
+import { articleBodyImages, parseArticle } from "@/lib/articleRules";
 import { ContentConflict, ContentMissing } from "@/lib/cms";
 import { logAudit, requestIp } from "@/lib/audit";
 export const runtime="nodejs";
 const noStore={"Cache-Control":"private, no-store"};
+const missingStaticImage=async (src:string)=>Boolean(src&&!src.startsWith("/api/media/")&&!await stat(path.join(process.cwd(),"public",src)).then(s=>s.isFile()).catch(()=>false));
 const commandSchema=z.object({id:z.string().uuid().nullable(),action:z.enum(["draft","publish","unpublish","restore"]),version:z.number().int().min(0),payload:z.unknown().optional(),revisionId:z.string().uuid().optional()}).strict();
 export async function GET(req: Request) {
   const admin=await contentAdmin();if(isResponse(admin))return admin;
@@ -30,8 +31,10 @@ export async function POST(req:Request) {
     if(!await articlesReady())return NextResponse.json({ok:false,error:"setup_required",message:"Ask a super admin to activate Articles first."},{status:503});
     if(command.action==="draft"||command.action==="publish") {
       const payload=parseArticle(command.payload,command.action==="publish");
-      if(payload.image&&!payload.image.startsWith("/api/media/")&&!await stat(path.join(process.cwd(),"public",payload.image)).then(s=>s.isFile()).catch(()=>false))
+      if(await missingStaticImage(payload.image))
         return NextResponse.json({ok:false,fieldErrors:{image:"Choose an image from the library or upload one."}},{status:422});
+      for(const src of articleBodyImages(payload.body))if(await missingStaticImage(src))
+        return NextResponse.json({ok:false,fieldErrors:{body:"A body image is no longer available. Choose it again from the library."}},{status:422});
     }
     if(command.action==="restore"&&!command.revisionId)return NextResponse.json({ok:false,error:"missing_revision"},{status:422});
     const article=await writeArticle(command.id,command.payload,command.version,command.action,admin.email,command.revisionId);

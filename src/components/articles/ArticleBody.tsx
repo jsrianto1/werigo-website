@@ -1,5 +1,6 @@
 import { parseRichBody, type RichNode } from "@/lib/articleRichText";
 import type { ReactNode } from "react";
+import Image from "next/image";
 export function ArticleBody({body}:{body:string}) {
   let doc:RichNode;try{doc=parseRichBody(body);}catch{return <p className="text-ink-soft">Start writing to preview your article.</p>;}
   function render(n:RichNode,key:number):ReactNode {
@@ -13,6 +14,7 @@ export function ArticleBody({body}:{body:string}) {
     if(n.type==="blockquote")return <blockquote key={key} className="border-l-4 border-primary pl-5 italic">{children}</blockquote>;
     if(n.type==="hardBreak")return <br key={key}/>;
     if(n.type==="horizontalRule")return <hr key={key} className="border-line"/>;
+    if(n.type==="image"&&n.attrs?.src)return <Image key={key} src={n.attrs.src} alt={n.attrs.alt??""} width={1200} height={800} unoptimized className="mx-auto h-auto max-w-full rounded-xl"/>;
     return <div key={key} className="space-y-6">{children}</div>;
   }
   return <div className="article-prose space-y-6 text-base leading-8 text-ink-soft">{render(doc,0)}</div>;
