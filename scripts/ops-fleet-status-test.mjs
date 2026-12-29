@@ -1,0 +1,25 @@
+import assert from "node:assert/strict";
+import { registerHooks } from "node:module";
+registerHooks({ resolve(spec, context, next) {
+  if (context.parentURL?.includes("/src/ops/lib/fleet-status.ts") && spec.startsWith("./")) return next(spec + ".ts", context);
+  return next(spec, context);
+} });
+const {fleetStatus}=await import("../src/ops/lib/fleet-status.ts");
+const now=Date.UTC(2026,11,29,5);
+const u={id:"unit",usage:"rental",state:"ready"};
+const classify=(patch={},unit=u)=>fleetStatus(unit,{handovers:[],bookings:[],rental_records:[],...patch},now);
+const b={unit_ids:'["unit"]',start_at:now,end_at:now+86400000};
+const h={booking_id:"booking",unit_id:"unit",kind:"out"};
+assert.equal(classify(),"ready");
+assert.equal(classify({bookings:[{...b,status:"confirmed"}]}),"confirmed");
+assert.equal(classify({bookings:[{...b,start_at:now+3600000,status:"pending_payment"}]}),"ready");
+assert.equal(classify({bookings:[{...b,status:"active"}]}),"review");
+assert.equal(classify({handovers:[h]}),"active");
+assert.equal(classify({handovers:[h,{...h,kind:"in"}]}),"ready");
+assert.equal(classify({rental_records:[{unit_ids:b.unit_ids,source_status:"Active",followup_state:"open"}]},{...u,state:"inactive"}),"active");
+assert.equal(classify({rental_records:[{unit_ids:b.unit_ids,source_status:"Active",followup_state:"returned"}]}),"ready");
+assert.equal(classify({},{...u,usage:"internal"}),"internal");
+assert.equal(classify({handovers:[h]},{...u,usage:"sold"}),"sold");
+assert.equal(classify({},{...u,state:"maintenance"}),"maintenance");
+assert.equal(classify({},{...u,state:"inactive"}),"inactive");
+console.log("PASS fleet availability classification");
